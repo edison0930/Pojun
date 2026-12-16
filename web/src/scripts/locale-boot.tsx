@@ -12,9 +12,11 @@ export function LocaleBootScript() {
   try {
     var m = document.cookie.match(/(?:^|; )pojun_locale=([^;]*)/);
     var v = m ? decodeURIComponent(m[1]) : "${LOCALE_DEFAULT}";
-    v = v.replace(/[^a-zA-Z-]/g, "").slice(0, 10) || "${LOCALE_DEFAULT}";
+    v = v.replace(/[^a-zA-Z_-]/g, "").slice(0, 12) || "${LOCALE_DEFAULT}";
     var loc = (function(s){
-      s = s.toLowerCase();
+      s = s.toLowerCase().replace(/_/g, "-");
+      if (s === "zh-tw" || s === "zh-hk" || s === "zh-mo" || s.indexOf("zh-hant") === 0 ||
+          s.indexOf("zh-tw-") === 0 || s.indexOf("zh-hk-") === 0 || s.indexOf("zh-mo-") === 0) return "zh-TW";
       if (!s || s === "zh" || s.indexOf("zh-") === 0) return "zh-CN";
       if (s.indexOf("en") === 0) return "en";
       if (s.indexOf("ru") === 0) return "ru";

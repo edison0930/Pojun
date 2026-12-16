@@ -8,10 +8,16 @@
 
 import * as React from "react";
 
+import { HantDomConverter } from "./hant/dom-converter";
 import { LocaleProvider } from "./i18n-provider";
 import { useLocaleState } from "./locale-state";
 
 export function LocaleGate({ children }: { children: React.ReactNode }) {
   const { locale } = useLocaleState();
-  return <LocaleProvider locale={locale}>{children}</LocaleProvider>;
+  return (
+    <LocaleProvider locale={locale}>
+      {children}
+      <HantDomConverter active={locale === "zh-TW"} />
+    </LocaleProvider>
+  );
 }

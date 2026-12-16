@@ -4980,11 +4980,11 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	// 界面语言（v0.4.138）：五语目录；非法值 400。写 settings 表 + 刷新缓存。
+	// 界面语言（v0.4.138）：六语目录（含繁体中文 zh-TW）；非法值 400。写 settings 表 + 刷新缓存。
 	if req.UILocale != nil {
 		loc := i18n.NormalizeLocale(*req.UILocale)
 		if loc == "" {
-			writeErr(w, 400, "不支持的语言；可选 zh-CN / en / ru / ja / ko")
+			writeErr(w, 400, "不支持的语言；可选 zh-CN / zh-TW / en / ru / ja / ko")
 			return
 		}
 		if err := s.m.pg.SetSetting("ui_locale", loc); err != nil {

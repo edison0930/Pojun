@@ -43,7 +43,8 @@ export function LanguageCard() {
               className="flex cursor-pointer items-center gap-2 rounded-md border p-2.5 text-sm hover:bg-muted/40 has-[[data-state=checked]]:border-primary"
             >
               <RadioGroupItem id={"locale-" + o.value} value={o.value} />
-              <span>{o.label}</span>
+              {/* 语言名是各语言自称，繁体转换层不得改写。 */}
+              <span data-no-hant>{o.label}</span>
               {o.value === locale ? <CheckIcon className="ml-auto size-4 text-primary" /> : null}
             </Label>
           ))}

@@ -50,7 +50,7 @@ IMAGE="ghcr.io/$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')"
 TOOLS_BASE=1; TOOLS_PENTEST=1; TOOLS_DOCS=1; TOOLS_GITHUB=1; TOOLS_CATALOG=1
 TOOLS_CHOSEN=0
 ASSUME_YES=0
-UI_LANG=""   # 空=自动从 $LANG 探测；ask=交互提示；zh-CN/en/ru/ja/ko=显式指定
+UI_LANG=""   # 空=自动从 $LANG 探测；ask=交互提示；zh-CN/zh-TW/en/ru/ja/ko=显式指定
 # 是否安装特权助手 pojun-hostd(提供「系统 → 宿主环境」页的一键安装)。
 # 默认装;不想让 Web 端具备装包能力时用 --no-installer 关掉。
 WITH_INSTALLER=1
@@ -348,9 +348,10 @@ configure_proxy(){
 # 绝大多数是「报告 + 建议」；只有二进制模式下缺 systemd 会直接终止（硬前置）。
 
 # ── 界面语言 / Interface language ──
-# UI_LANG 空=从 $LANG 探测；ask=交互提示；zh-CN/en/ru/ja/ko 直接采用。
+# UI_LANG 空=从 $LANG 探测；ask=交互提示；zh-CN/zh-TW/en/ru/ja/ko 直接采用。
 if [ -z "$UI_LANG" ]; then
   case "${LANG:-}" in
+    zh_TW*|zh-TW*|zh_HK*|zh-HK*|zh_MO*|zh-MO*|zh_Hant*|zh-Hant*) UI_LANG="zh-TW" ;;
     en*)     UI_LANG="en" ;;
     ru*)     UI_LANG="ru" ;;
     ja*)     UI_LANG="ja" ;;
@@ -498,11 +499,12 @@ t(){
 # 显式 --lang=<x> 或非交互（-y / 无 TTY）才跳过。
 if [ "$LANG_EXPLICIT" != "1" ] && [ "$ASSUME_YES" != "1" ] && [ "$CAN_PROMPT" = "1" ]; then
   echo "── 界面语言 / Interface language ──"
-  echo "  1) 中文 (默认)"
+  echo "  1) 简体中文 (默认)"
   echo "  2) English"
   echo "  3) Русский"
   echo "  4) 日本語"
   echo "  5) 한국어"
+  echo "  6) 繁體中文"
   printf "%s" "$(t lang.prompt)"
   read -r lang_ans </dev/tty || lang_ans=""
   case "$lang_ans" in
@@ -511,12 +513,13 @@ if [ "$LANG_EXPLICIT" != "1" ] && [ "$ASSUME_YES" != "1" ] && [ "$CAN_PROMPT" = 
     3) UI_LANG="ru" ;;
     4) UI_LANG="ja" ;;
     5) UI_LANG="ko" ;;
+    6) UI_LANG="zh-TW" ;;
     "") : ;;
     *) UI_LANG="zh-CN" ;;
   esac
 fi
 case "$UI_LANG" in
-  en|ru|ja|ko|zh-CN) ;;
+  en|ru|ja|ko|zh-CN|zh-TW) ;;
   *) UI_LANG="zh-CN" ;;
 esac
 UI_JSON=''

@@ -26,6 +26,7 @@ export function LanguageSwitcher() {
         <button
           type="button"
           className="c-iconbtn"
+          data-no-hant
           aria-label={current?.label ?? "Language"}
           title={current?.label ?? "Language"}
         >
@@ -34,7 +35,8 @@ export function LanguageSwitcher() {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={6}>
-        <DropdownMenuLabel>{current?.label ?? "Language"}</DropdownMenuLabel>
+        {/* data-no-hant：语言名是各语言自称，繁体转换层不得改写（否则「简体中文」会显示成「簡體中文」）。 */}
+        <DropdownMenuLabel data-no-hant>{current?.label ?? "Language"}</DropdownMenuLabel>
         {LOCALE_OPTIONS.map((o) => (
           <DropdownMenuItem
             key={o.value}
@@ -42,7 +44,7 @@ export function LanguageSwitcher() {
             data-active={o.value === locale}
             className="flex items-center justify-between gap-2"
           >
-            <span>{o.label}</span>
+            <span data-no-hant>{o.label}</span>
             {o.value === locale ? <span className="text-primary">●</span> : null}
           </DropdownMenuItem>
         ))}

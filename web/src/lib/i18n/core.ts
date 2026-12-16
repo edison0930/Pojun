@@ -5,10 +5,12 @@
 // react-i18next 的 provider/缓存层与现有 preferences 管道重复。
 // 本模块与 preferences 管道同构：cookie 持久化 + boot 脚本 pre-paint 应用。
 //
-// 回退链：当前 locale → en → zh-CN → 键名本身。缺键永不报错。
+// 回退链：当前 locale → en → zh-CN → 键名本身（zh-TW：zh-TW → zh-CN → en）。缺键永不报错。
+// zh-TW 额外挂 hant/dom-converter：字典外的简体文案在渲染后转成繁体（台湾用语）。
 // 字典单一事实源 = 仓库根 i18n/locales/*.json（Go go:embed 同源），
 // 由 scripts/sync-i18n.mjs 同步到这里，CI 用 scripts/i18n-check.mjs 把关。
 import zhCN from "./dictionaries/zh-CN.json";
+import zhTW from "./dictionaries/zh-TW.json";
 import en from "./dictionaries/en.json";
 import ru from "./dictionaries/ru.json";
 import ja from "./dictionaries/ja.json";
@@ -16,10 +18,11 @@ import ko from "./dictionaries/ko.json";
 
 export const BASE_PATH_SENTINEL = "__PJ_BASE__";
 
-export type LocaleKey = "zh-CN" | "en" | "ru" | "ja" | "ko";
+export type LocaleKey = "zh-CN" | "zh-TW" | "en" | "ru" | "ja" | "ko";
 
 export const LOCALE_OPTIONS: { label: string; value: LocaleKey }[] = [
-  { label: "中文", value: "zh-CN" },
+  { label: "简体中文", value: "zh-CN" },
+  { label: "繁體中文", value: "zh-TW" },
   { label: "English", value: "en" },
   { label: "Русский", value: "ru" },
   { label: "日本語", value: "ja" },
@@ -28,6 +31,7 @@ export const LOCALE_OPTIONS: { label: string; value: LocaleKey }[] = [
 
 const DICTS: Record<LocaleKey, Record<string, string>> = {
   "zh-CN": zhCN,
+  "zh-TW": zhTW,
   en,
   ru,
   ja,
@@ -38,6 +42,7 @@ export const LOCALE_DEFAULT: LocaleKey = "zh-CN";
 
 export function normalizeLocale(v: string | null | undefined): LocaleKey {
   const low = (v ?? "").trim().toLowerCase().replace(/_/g, "-");
+  if (isTraditionalZh(low)) return "zh-TW";
   if (!low || low === "zh" || low.startsWith("zh-")) return "zh-CN";
   if (low.startsWith("en")) return "en";
   if (low.startsWith("ru")) return "ru";
@@ -46,13 +51,30 @@ export function normalizeLocale(v: string | null | undefined): LocaleKey {
   return LOCALE_DEFAULT;
 }
 
+// 繁体中文标识：zh-TW / zh-HK / zh-MO / zh-Hant(-*)。参数须已小写、下划线换连字符。
+export function isTraditionalZh(low: string): boolean {
+  return (
+    low === "zh-tw" ||
+    low === "zh-hk" ||
+    low === "zh-mo" ||
+    low.startsWith("zh-hant") ||
+    low.startsWith("zh-tw-") ||
+    low.startsWith("zh-hk-") ||
+    low.startsWith("zh-mo-")
+  );
+}
+
 // translate 查字典：locale → en → zh-CN → 键名本身；支持 {name} 插值。
+// zh-TW 例外：缺键先回退 zh-CN（再由 DOM 转换层转成繁体）而不是英文。
 export function translate(
   locale: LocaleKey,
   key: string,
   params?: Record<string, unknown>,
 ): string {
-  const msg = DICTS[locale]?.[key] ?? DICTS.en?.[key] ?? DICTS["zh-CN"]?.[key] ?? key;
+  const msg =
+    locale === "zh-TW"
+      ? (DICTS["zh-TW"]?.[key] ?? DICTS["zh-CN"]?.[key] ?? DICTS.en?.[key] ?? key)
+      : (DICTS[locale]?.[key] ?? DICTS.en?.[key] ?? DICTS["zh-CN"]?.[key] ?? key);
   if (!params) return msg;
   return msg.replace(/\{(\w+)\}/g, (m, name) =>
     params[name] === undefined ? m : String(params[name]),

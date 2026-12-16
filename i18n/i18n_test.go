@@ -4,20 +4,25 @@ import "testing"
 
 func TestNormalizeLocale(t *testing.T) {
 	cases := map[string]string{
-		"":         "zh-CN",
-		"zh":       "zh-CN",
-		"zh-CN":    "zh-CN",
-		"zh_TW":    "zh-CN",
-		"en":       "en",
-		"en-US":    "en",
-		"ru":       "ru",
-		"ru-RU":    "ru",
-		"ja":       "ja",
-		"ja-JP":    "ja",
-		"ko":       "ko",
-		"ko-KR":    "ko",
-		"fr":       "",
-		"de-DE":    "",
+		"":        "zh-CN",
+		"zh":      "zh-CN",
+		"zh-CN":   "zh-CN",
+		"zh_TW":   "zh-TW",
+		"zh-TW":   "zh-TW",
+		"zh-HK":   "zh-TW",
+		"zh-Hant": "zh-TW",
+		"zh-Hans": "zh-CN",
+		"zh-SG":   "zh-CN",
+		"en":      "en",
+		"en-US":   "en",
+		"ru":      "ru",
+		"ru-RU":   "ru",
+		"ja":      "ja",
+		"ja-JP":   "ja",
+		"ko":      "ko",
+		"ko-KR":   "ko",
+		"fr":      "",
+		"de-DE":   "",
 	}
 	for in, want := range cases {
 		if got := NormalizeLocale(in); got != want {
@@ -30,6 +35,13 @@ func TestTFallbackChain(t *testing.T) {
 	// 已有键：直接命中
 	if got := T("zh-CN", "common.save"); got != "保存" {
 		t.Errorf("zh save = %q", got)
+	}
+	// zh-TW 繁体命中
+	if got := T("zh-TW", "common.delete"); got != "刪除" {
+		t.Errorf("zh-TW delete = %q", got)
+	}
+	if got := T("zh_HK", "common.delete"); got != "刪除" {
+		t.Errorf("zh-HK delete = %q", got)
 	}
 	// en 键存在：英文命中
 	if got := T("en", "common.save"); got != "Save" {
@@ -63,7 +75,7 @@ func TestAllLocalesHaveSameKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	base := dicts["zh-CN"]
-	for _, loc := range []string{"en", "ru", "ja", "ko"} {
+	for _, loc := range []string{"zh-TW", "en", "ru", "ja", "ko"} {
 		m := dicts[loc]
 		for k := range base {
 			if _, ok := m[k]; !ok {

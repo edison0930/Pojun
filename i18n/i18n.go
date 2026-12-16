@@ -19,16 +19,19 @@ import (
 var dictFS embed.FS
 
 var (
-	dicts   map[string]map[string]string
-	loaded  bool
-	loadMu  chan struct{} = make(chan struct{}, 1)
+	dicts  map[string]map[string]string
+	loaded bool
+	loadMu chan struct{} = make(chan struct{}, 1)
 )
 
-// NormalizeLocale 把任意语言标识归一到支持的 locale（zh-CN/en/ru/ja/ko）。
+// NormalizeLocale 把任意语言标识归一到支持的 locale（zh-CN/zh-TW/en/ru/ja/ko）。
+// 繁体标识（zh-TW/zh-HK/zh-MO/zh-Hant*）归到 zh-TW，其余 zh* 归到 zh-CN。
 // 未知语言返回空串。
 func NormalizeLocale(v string) string {
 	v = strings.TrimSpace(strings.ToLower(strings.ReplaceAll(v, "_", "-")))
 	switch {
+	case isTraditionalZh(v):
+		return "zh-TW"
 	case v == "", v == "zh", strings.HasPrefix(v, "zh"):
 		return "zh-CN"
 	case strings.HasPrefix(v, "en"):
@@ -43,9 +46,18 @@ func NormalizeLocale(v string) string {
 	return ""
 }
 
+func isTraditionalZh(v string) bool {
+	switch v {
+	case "zh-tw", "zh-hk", "zh-mo":
+		return true
+	}
+	return strings.HasPrefix(v, "zh-hant") || strings.HasPrefix(v, "zh-tw-") ||
+		strings.HasPrefix(v, "zh-hk-") || strings.HasPrefix(v, "zh-mo-")
+}
+
 // Supported 列出支持的 locale（稳定顺序，zh-CN 在首）。
 func Supported() []string {
-	return []string{"zh-CN", "en", "ru", "ja", "ko"}
+	return []string{"zh-CN", "zh-TW", "en", "ru", "ja", "ko"}
 }
 
 func load() error {
@@ -80,11 +92,16 @@ func T(locale, key string, args ...any) string {
 		loc = "zh-CN"
 	}
 	msg := lookup(loc, key)
-	if msg == "" {
-		msg = lookup("en", key)
+	// zh-TW 缺键先回退 zh-CN（中文读者），其余语言先回退 en。
+	order := []string{"en", "zh-CN"}
+	if loc == "zh-TW" {
+		order = []string{"zh-CN", "en"}
 	}
-	if msg == "" {
-		msg = lookup("zh-CN", key)
+	for _, fb := range order {
+		if msg != "" {
+			break
+		}
+		msg = lookup(fb, key)
 	}
 	if msg == "" {
 		return fallback(key, args)
